@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>ITEL Monitoring · Region 5</title>
+<meta name="claude:search" content="Sales and store-coverage dashboard for ITEL phones across Region 5 Multibrand stores. Filter by LOB, TSH, mall or ruko location, model and store status to see daily and weekly units sold, which stores have or have not sold, and stock with days of cover. Laid out as KPI cards, a stacked daily bar chart, coverage bars by TSH and sortable tables with Excel export.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f3f0;
+    --surface-1: #fcfcfb;
+    --border: #e3e2dd;
+    --grid: #ecebe7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #85847f;
+    --series-1: #2a78d6;
+    --series-1-soft: #cde2fb;
+    --m1: #2a78d6; --m2: #e07b39; --m3: #3a9e6e; --m4: #8a5cc7; --m5: #85847f;
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    --good-text: #006300; --warning-text: #8a5a00; --critical-text: #b02a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      color-scheme: dark;
+      --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b; --grid: #262624;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+      --series-1: #3987e5; --series-1-soft: #1c3a5e;
+      --m1: #3987e5; --m2: #f08c4a; --m3: #4cb882; --m4: #a27ad9; --m5: #8f8e88;
+      --good-text: #4cc94c; --warning-text: #fab219; --critical-text: #f07a7a;
+    }
+  }
+  :root[data-theme=dark] {
+      color-scheme: dark;
+      --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b; --grid: #262624;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+      --series-1: #3987e5; --series-1-soft: #1c3a5e;
+      --m1: #3987e5; --m2: #f08c4a; --m3: #4cb882; --m4: #a27ad9; --m5: #8f8e88;
+      --good-text: #4cc94c; --warning-text: #fab219; --critical-text: #f07a7a;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--text-secondary); margin-top: 2px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { font-size: 12px; color: var(--text-secondary); background: var(--surface-1); border: 1px solid var(--border);
+          border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .btn { font: inherit; font-size: 13px; color: #fff; background: var(--series-1); border: 0; border-radius: 8px;
+         padding: 6px 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn-ghost { font: inherit; font-size: 12px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border);
+               border-radius: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+  .btn-ghost:hover { border-color: var(--text-muted); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface-1);
+             border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 16px;
+             position: sticky; top: 0; z-index: 10; }
+  .filters label { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  select, input[type=search] { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-0);
+         border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+  input[type=search] { min-width: 200px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 13px; background: var(--surface-0); color: var(--text-secondary); border: 0;
+                padding: 5px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
+  .spacer { flex: 1; }
+  .clear { font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 1px solid var(--border);
+           border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+  .kpi .foot { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .kpi.click { cursor: pointer; }
+  .kpi.click:hover { border-color: var(--text-muted); }
+  .kpi.on { border-color: var(--series-1); box-shadow: inset 0 0 0 1px var(--series-1); }
+  .bar { position: relative; height: 8px; background: var(--grid); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 4px; }
+  .up { color: var(--good-text); } .down { color: var(--critical-text); }
+
+  .grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  .note { font-size: 12px; color: var(--text-secondary); margin: 0 0 10px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--text-secondary); font-size: 11px; }
+  .chart-box { position: relative; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+         border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+         white-space: nowrap; display: none; z-index: 5; }
+
+  .table-card { padding: 0; overflow: hidden; margin-bottom: 16px; }
+  .table-head { padding: 14px 16px 8px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: flex-end; }
+  .tscroll { overflow: auto; max-height: 640px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  th, td { padding: 6px 6px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--surface-1); font-size: 12px; font-weight: 600; color: var(--text-secondary);
+       user-select: none; z-index: 2; border-bottom: 1px solid var(--border); }
+  th.sort { cursor: pointer; }
+  th.l, td.l { text-align: left; }
+  th[aria-sort="ascending"]::after { content: " ▲"; font-size: 9px; }
+  th[aria-sort="descending"]::after { content: " ▼"; font-size: 9px; }
+  th .grp { display: block; font-weight: 500; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  td.store { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+  td .site { color: var(--text-muted); font-size: 12px; margin-right: 6px; }
+  td.muted, .muted { color: var(--text-muted); }
+  td.z { color: var(--text-muted); }
+  tbody tr:hover { background: var(--surface-0); }
+  tr.lob td { font-weight: 650; background: var(--surface-0); }
+  tr.click { cursor: pointer; }
+  tr.sel td { background: var(--series-1-soft); }
+  td.sepl, th.sepl { border-left: 1px solid var(--border); }
+  tfoot td { font-weight: 650; background: var(--surface-1); position: sticky; bottom: 0; border-top: 1px solid var(--border); }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .p-sold { background: #dcf3dc; color: #006300; }
+  .p-out { background: #fde9d4; color: #8a4a00; }
+  .p-ns { background: #fff3c4; color: #7a5600; }
+  .p-nostock { background: #f9dcdc; color: #9e2424; }
+  .p-other { background: var(--grid); color: var(--text-secondary); }
+  @media (prefers-color-scheme: dark) {
+    .p-sold { background: #143d14; color: #7fdc7f; } .p-out { background: #4a2e10; color: #f5b46e; }
+    .p-ns { background: #4a3c0c; color: #f5d265; } .p-nostock { background: #4a1818; color: #f29a9a; }
+  }
+  .mini { display: inline-block; vertical-align: middle; width: 36px; height: 6px; background: var(--grid); border-radius: 3px; position: relative; margin-right: 6px; overflow: hidden; }
+  .mini > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); }
+  .paybar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--grid); }
+  .paybar > i { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; font-style: normal;
+                white-space: nowrap; overflow: hidden; min-width: 0; }
+  td .sh { display: block; font-size: 10.5px; color: var(--text-muted); line-height: 1.1; }
+  tr.sub td.l { color: var(--text-secondary); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text-primary); color: var(--surface-1);
+           padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 50; display: none; }
+  footer { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+  footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ITEL Monitoring · Region 5</h1>
+      <div class="sub" id="sub">Loading…</div>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label>LOB <select id="fLob"><option value="">All LOB</option></select></label>
+    <label>TSH <select id="fTsh"><option value="">All TSH</option></select></label>
+    <span class="seg" role="group" aria-label="Location" id="fLoc">
+      <button type="button" data-v="" aria-pressed="true">All locations</button>
+      <button type="button" data-v="Mall + TC" aria-pressed="false">Mall + TC</button>
+      <button type="button" data-v="Ruko" aria-pressed="false">Ruko</button>
+    </span>
+    <span class="seg" role="group" aria-label="Model" id="fModel"></span>
+    <label>Status <select id="fStatus">
+      <option value="">All stores</option>
+      <option value="sold">Sold</option>
+      <option value="out">Sold – out of stock</option>
+      <option value="ns">Not sold – has stock</option>
+      <option value="nostock">Not sold – no stock</option>
+      <option value="notsold">Not sold (all)</option>
+    </select></label>
+    <button type="button" class="clear" id="fClear" hidden>✕ Clear filters</button>
+    <span class="spacer"></span>
+    <input type="search" id="fSearch" placeholder="Search store or site code…" aria-label="Search store">
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Daily sales by model</h2>
+      <p class="note" id="dailyNote"></p>
+      <div class="legend" id="dailyLegend"></div>
+      <div class="chart-box"><svg id="dailyChart" viewBox="0 0 700 260" role="img" aria-label="Daily ITEL sales by model"></svg><div class="tip"></div></div>
+    </div>
+    <div class="card">
+      <h2>Store coverage by TSH</h2>
+      <p class="note">Share of active stores that have sold at least one unit · click a bar to filter</p>
+      <div class="chart-box"><svg id="covChart" viewBox="0 0 460 260" role="img" aria-label="Store coverage by TSH"></svg><div class="tip"></div></div>
+    </div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Sales and store coverage by LOB / TSH</h2>
+        <p class="note" style="margin:0" id="tshNote"></p>
+      </div>
+      <button type="button" class="btn-ghost" id="tshXlsx">⬇ Export XLSX</button>
+    </div>
+    <div class="tscroll"><table id="tshTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Sales and store coverage by store location</h2>
+        <p class="note" style="margin:0" id="locNote"></p>
+      </div>
+      <button type="button" class="btn-ghost" id="locXlsx">⬇ Export XLSX</button>
+    </div>
+    <div class="tscroll"><table id="locTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Payment method</h2>
+        <p class="note" style="margin:0" id="payNote"></p>
+      </div>
+      <button type="button" class="btn-ghost" id="payXlsx">⬇ Export XLSX</button>
+    </div>
+    <div style="padding:0 16px 12px"><div class="paybar" id="payBar"></div><div class="legend" id="payLegend" style="margin-top:8px"></div></div>
+    <div class="tscroll"><table id="payTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Payment mix by LOB / TSH</h2>
+        <p class="note" style="margin:0">Units sold per payment type, with the share of the row's total underneath. Click a TSH to filter the page.</p>
+      </div>
+    </div>
+    <div class="tscroll"><table id="payTshTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Stores</h2>
+        <p class="note" style="margin:0" id="storeNote"></p>
+      </div>
+      <button type="button" class="btn-ghost" id="storeXlsx">⬇ Export XLSX</button>
+    </div>
+    <div class="tscroll"><table id="storeTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Model mix · sales vs stock</h2>
+        <p class="note" style="margin:0">Units for the stores in the current filter. Days cover = store stock ÷ average daily sales of the last 7 days.</p>
+      </div>
+    </div>
+    <div class="tscroll"><table id="modelTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <footer>
+    <p id="footSrc"></p>
+    <p>Store universe: active Multibrand stores in <code>sales_b2c.master_store_r5</code> (no depots). Mall + TC = Lifestyle Mall + Trade Center, Ruko = street stores.
+       Sales = ITEL Device in <code>region_data.sales_vs_stock</code> (completed days) plus today's PAID orders from <code>region_data.sales_daily</code> when newer.
+       Stock = latest ITEL store stock in <code>sales_vs_stock</code>. Weeks run Monday–Sunday (ISO week number).</p>
+    <p>Payment = <code>payment_type</code> and <code>bank_name</code> per sales line in <code>region_data.sales_all_retail</code> (for split payments the method with the biggest value is the primary one). Installment and Financing are separate types. Sales of the latest day can show as "Not tagged yet" until the payment is mapped; today's sales from <code>sales_daily</code> carry no payment yet. Value = nett amount incl. tax.</p>
+    <p>Status: <b>Sold</b> = sold ≥ 1 unit and has stock · <b>Sold – out of stock</b> = sold but 0 stock now · <b>Not sold – has stock</b> · <b>Not sold – no stock</b>.</p>
+  </footer>
+</div>
+<script>
+// ===== Config =====
+const GITHUB_REPO = "rcm5DaMon/itel_monitoring";   // the "Refresh data" button opens this repo's workflow
+const DATA_FILE = "data/itel.json";
+
+const nf = new Intl.NumberFormat("id-ID");
+const fmt = (n) => nf.format(Math.round(n || 0));
+const pct = (n) => (n == null || !isFinite(n)) ? "—" : Math.round(n * 100) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dayMs = 86400000;
+const toDate = (s) => new Date(s + "T00:00:00Z");
+const iso = (d) => d.toISOString().slice(0, 10);
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dLabel = (d) => d.getUTCDate() + " " + MON[d.getUTCMonth()];
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0) / dayMs + 1) / 7);
+}
+const MODEL_COLORS = ["var(--m1)", "var(--m2)", "var(--m3)", "var(--m4)", "var(--m5)"];
+const STATUS = {
+  sold: ["Sold", "p-sold"], out: ["Sold – out of stock", "p-out"],
+  ns: ["Not sold – has stock", "p-ns"], nostock: ["Not sold – no stock", "p-nostock"],
+};
+
+let PAY = [], PTYPES = [];
+let J, STORES = [], BYSITE = {}, DAYS = [], WEEKS = [], CURW, MODELS = [], LASTI = 0;
+const state = { lob: "", tsh: "", loc: "", model: "", status: "", q: "", sortKey: "sold", sortDir: "desc" };
+
+// ---------- load & prepare ----------
+fetch(DATA_FILE, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((j) => { J = j; prep(); initFilters(); render(); })
+  .catch((e) => { document.getElementById("sub").textContent = "Could not load " + DATA_FILE + " (" + e.message + "). Run Refresh data once."; });
+
+function prep() {
+  const sp = (s) => s.split("|");
+  [...J.stores, ...(J.others || [])].forEach((r) => {
+    const [site, name, lob, tsh, loc, ch, t] = sp(r);
+    const s = { site, name: name.replace(/\s+/g, " ").trim(), lob: lob || "(no LOB)", tsh: tsh || "(no TSH)", loc, ch, other: t === "O",
+                sales: {}, stock: {} };
+    STORES.push(s); BYSITE[site] = s;
+  });
+  const lastDate = J.today_date && J.today_date > J.sales_asof ? J.today_date : J.sales_asof;
+  for (let d = toDate(J.period_start); d <= toDate(lastDate); d = new Date(+d + dayMs)) DAYS.push({ d, key: iso(d), w: isoWeek(d) });
+  LASTI = DAYS.length - 1;
+  const di = Object.fromEntries(DAYS.map((x, i) => [x.key, i]));
+  const mt = {};
+  const addSale = (key, site, model, q) => {
+    const s = BYSITE[site]; if (!s || di[key] == null) return;
+    (s.sales[model] ||= new Array(DAYS.length).fill(0))[di[key]] += q;
+    mt[model] = (mt[model] || 0) + q;
+  };
+  J.sales.forEach((r) => { const [d, site, model, q] = sp(r); addSale(d, site, model, +q); });
+  (J.today || []).forEach((r) => { const [site, model, q] = sp(r); addSale(J.today_date, site, model, +q); });
+  J.stock.forEach((r) => { const [site, model, q] = sp(r); const s = BYSITE[site]; if (s) { s.stock[model] = (s.stock[model] || 0) + +q; mt[model] ??= 0; } });
+  (J.pay || []).forEach((r) => { const [d, site, model, pt, bank, q, v] = sp(r);
+    if (di[d] == null || !BYSITE[site]) return; PAY.push({ i: di[d], site, s: BYSITE[site], model, pt, bank, q: +q, v: +v }); });
+  const pq = {}; PAY.forEach((x) => pq[x.pt] = (pq[x.pt] || 0) + x.q);
+  PTYPES = Object.keys(pq).sort((a, b) => (a === "NOT TAGGED YET") - (b === "NOT TAGGED YET") || pq[b] - pq[a]);
+  MODELS = Object.keys(mt).sort((a, b) => mt[b] - mt[a] || a.localeCompare(b));
+  const wk = [...new Set(DAYS.map((x) => x.w))];
+  WEEKS = wk.map((w) => { const idx = DAYS.map((x, i) => x.w === w ? i : -1).filter((i) => i >= 0);
+    return { w, idx, from: DAYS[idx[0]].d, to: DAYS[idx[idx.length - 1]].d }; });
+  CURW = WEEKS[WEEKS.length - 1];
+}
+
+// per-store numbers for the current model filter
+function metrics(s) {
+  const ms = state.model ? [state.model] : MODELS;
+  const daily = new Array(DAYS.length).fill(0);
+  ms.forEach((m) => { const a = s.sales[m]; if (a) a.forEach((q, i) => daily[i] += q); });
+  const stock = ms.reduce((t, m) => t + (s.stock[m] || 0), 0);
+  const sold = daily.reduce((a, b) => a + b, 0);
+  let first = -1, last = -1; daily.forEach((q, i) => { if (q > 0) { if (first < 0) first = i; last = i; } });
+  const l7 = daily.slice(Math.max(0, LASTI - 6)).reduce((a, b) => a + b, 0);
+  const status = sold > 0 ? (stock > 0 ? "sold" : "out") : (stock > 0 ? "ns" : "nostock");
+  return { daily, stock, sold, first, last, l7, status, weeks: WEEKS.map((W) => W.idx.reduce((t, i) => t + daily[i], 0)) };
+}
+const inScope = (s) => (!state.lob || s.lob === state.lob) && (!state.tsh || s.tsh === state.tsh) && (!state.loc || s.loc === state.loc);
+const statusOk = (m) => !state.status || (state.status === "notsold" ? m.sold <= 0 : m.status === state.status);
+const searchOk = (s) => !state.q || (s.site + " " + s.name).toLowerCase().includes(state.q);
+
+// ---------- filters ----------
+function initFilters() {
+  const lobs = [...new Set(STORES.filter((s) => !s.other).map((s) => s.lob))].sort();
+  document.getElementById("fLob").innerHTML = `<option value="">All LOB</option>` + lobs.map((l) => `<option>${esc(l)}</option>`).join("");
+  fillTsh();
+  document.getElementById("fModel").innerHTML = `<button type="button" data-v="" aria-pressed="true">All models</button>` +
+    MODELS.map((m) => `<button type="button" data-v="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join("");
+  document.getElementById("fLob").onchange = (e) => { state.lob = e.target.value; state.tsh = ""; fillTsh(); render(); };
+  document.getElementById("fTsh").onchange = (e) => { state.tsh = e.target.value; render(); };
+  document.getElementById("fStatus").onchange = (e) => { state.status = e.target.value; render(); };
+  document.getElementById("fSearch").oninput = (e) => { state.q = e.target.value.trim().toLowerCase(); renderStores(); };
+  segInit("fLoc", "loc"); segInit("fModel", "model");
+  document.getElementById("fClear").onclick = () => {
+    Object.assign(state, { lob: "", tsh: "", loc: "", model: "", status: "", q: "" });
+    document.getElementById("fSearch").value = ""; fillTsh(); render();
+  };
+  document.getElementById("storeXlsx").onclick = exportStores;
+  document.getElementById("tshXlsx").onclick = exportTsh;
+  document.getElementById("locXlsx").onclick = exportLoc;
+  document.getElementById("payXlsx").onclick = exportPay;
+}
+function segInit(id, key) {
+  document.querySelectorAll(`#${id} button`).forEach((b) => b.onclick = () => { state[key] = b.dataset.v; render(); });
+}
+function fillTsh() {
+  const t = [...new Set(STORES.filter((s) => !s.other && (!state.lob || s.lob === state.lob)).map((s) => s.tsh))].sort();
+  document.getElementById("fTsh").innerHTML = `<option value="">All TSH</option>` + t.map((x) => `<option>${esc(x)}</option>`).join("");
+}
+function syncFilters() {
+  document.getElementById("fLob").value = state.lob;
+  document.getElementById("fTsh").value = state.tsh;
+  document.getElementById("fStatus").value = state.status;
+  ["fLoc:loc", "fModel:model"].forEach((p) => { const [id, k] = p.split(":");
+    document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state[k])); });
+  document.getElementById("fClear").hidden = !(state.lob || state.tsh || state.loc || state.model || state.status || state.q);
+}
+
+// ---------- render ----------
+function render() {
+  syncFilters();
+  STORES.forEach((s) => s.m = metrics(s));
+  renderHeader(); renderKpis(); renderDaily(); renderCoverage(); renderTsh(); renderLoc(); renderPay(); renderStores(); renderModels();
+}
+
+function renderHeader() {
+  const last = DAYS[LASTI].d, todayTxt = J.today_date ? ` + today (${dLabel(toDate(J.today_date))}) until ${(J.today_last_time || "").slice(0, 5)}` : "";
+  document.getElementById("sub").textContent =
+    `Active Multibrand stores · sales ${dLabel(toDate(J.period_start))} – ${dLabel(toDate(J.sales_asof))}${todayTxt} · stock ${dLabel(toDate(J.stock_date))}`;
+  document.getElementById("meta").innerHTML =
+    `<span class="chip">Imported ${esc(J.refreshed_at.slice(0, 16))} WIB</span>` +
+    `<a class="btn" target="_blank" rel="noopener" href="https://github.com/${GITHUB_REPO}/actions/workflows/refresh.yml">Refresh data ↗</a>`;
+  document.getElementById("footSrc").textContent =
+    `Data: sales to ${J.sales_asof}${J.today_date ? " + today " + J.today_date + " until " + (J.today_last_time || "").slice(0, 5) : ""} · stock ${J.stock_date} · imported ${J.refreshed_at.slice(0, 16)} WIB from BigQuery e-smart-433113.`;
+}
+
+function scopeStores() { return STORES.filter((s) => inScope(s)); }
+function sumDaily(list) { const a = new Array(DAYS.length).fill(0); list.forEach((s) => s.m.daily.forEach((q, i) => a[i] += q)); return a; }
+
+function renderKpis() {
+  const list = scopeStores(), act = list.filter((s) => !s.other);
+  const daily = sumDaily(list), total = daily.reduce((a, b) => a + b, 0);
+  const curDays = CURW.idx.length, cur = CURW.idx.reduce((t, i) => t + daily[i], 0);
+  const prevW = WEEKS.length > 1 ? WEEKS[WEEKS.length - 2] : null;
+  const prevSame = prevW ? prevW.idx.slice(0, curDays).reduce((t, i) => t + daily[i], 0) : null;
+  const l7 = daily.slice(Math.max(0, LASTI - 6)).reduce((a, b) => a + b, 0);
+  const p7 = LASTI >= 7 ? daily.slice(Math.max(0, LASTI - 13), LASTI - 6).reduce((a, b) => a + b, 0) : null;
+  const p7days = Math.min(7, Math.max(0, LASTI - 6));
+  const sold = act.filter((s) => s.m.sold > 0).length, ns = act.filter((s) => s.m.status === "ns").length;
+  const nostock = act.filter((s) => s.m.status === "nostock").length, out = act.filter((s) => s.m.status === "out").length;
+  const stock = list.reduce((t, s) => t + s.m.stock, 0);
+  const avg7 = l7 / Math.min(7, LASTI + 1), cover = avg7 > 0 ? stock / avg7 : null;
+  const chg = (a, b) => b ? `<span class="${a >= b ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${pct(Math.abs(a / b - 1))}</span>` : "";
+  const lastLbl = J.today_date ? "Today (partial)" : DOW[DAYS[LASTI].d.getUTCDay()] + " " + dLabel(DAYS[LASTI].d);
+  const k = (label, value, foot, extra = "") => `<div class="card kpi ${extra}">` +
+    `<div class="label">${label}</div><div class="value">${value}</div><div class="foot">${foot}</div></div>`;
+  document.getElementById("kpis").innerHTML =
+    k("Units sold since " + dLabel(toDate(J.period_start)), fmt(total),
+      `Wk ${CURW.w} so far <b>${fmt(cur)}</b>` + (prevW ? ` vs ${fmt(prevSame)} same days Wk ${prevW.w} ${chg(cur, prevSame)}` : "")) +
+    k("Last day · " + lastLbl, fmt(daily[LASTI]), LASTI > 0 ? `Day before: ${fmt(daily[LASTI - 1])} ${chg(daily[LASTI], daily[LASTI - 1])}` : "") +
+    k("Average / day · last 7 days", (Math.round(avg7 * 10) / 10).toLocaleString("id-ID"),
+      p7 != null && p7days === 7 ? `Previous 7 days ${(Math.round(p7 / 7 * 10) / 10).toLocaleString("id-ID")} ${chg(l7, p7)}` : `${fmt(l7)} units in the last ${Math.min(7, LASTI + 1)} days`) +
+    `<div class="card kpi click ${state.status === "" ? "" : ""}" data-st=""><div class="label">Stores sold ≥ 1 unit</div>` +
+      `<div class="value">${fmt(sold)} <small>/ ${fmt(act.length)} · ${pct(act.length ? sold / act.length : null)}</small></div>` +
+      `<div class="bar"><i style="width:${act.length ? sold / act.length * 100 : 0}%"></i></div></div>` +
+    `<div class="card kpi click ${state.status === "notsold" ? "on" : ""}" data-st="notsold"><div class="label">Stores not sold yet</div>` +
+      `<div class="value">${fmt(ns + nostock)}</div><div class="foot">${fmt(ns)} have stock · ${fmt(nostock)} no stock</div></div>` +
+    k("ITEL store stock", fmt(stock) + ` <small>units</small>`,
+      (cover != null ? `≈ ${fmt(cover)} days cover` : "no sales in last 7 days") + ` · ${fmt(out)} sold-out store${out === 1 ? "" : "s"}`);
+  document.querySelectorAll("#kpis [data-st]").forEach((c) => c.onclick = () => {
+    state.status = state.status === c.dataset.st ? "" : c.dataset.st; render();
+    if (state.status) document.getElementById("storeTable").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+function tipAt(box, html, x, y) {
+  const t = box.querySelector(".tip"); t.innerHTML = html; t.style.display = "block";
+  const bw = box.clientWidth; t.style.left = Math.min(Math.max(0, x + 12), bw - t.offsetWidth) + "px"; t.style.top = Math.max(0, y - 10) + "px";
+}
+function hideTip(box) { box.querySelector(".tip").style.display = "none"; }
+
+function renderDaily() {
+  const list = scopeStores(), ms = state.model ? [state.model] : MODELS;
+  const per = ms.map((m) => { const a = new Array(DAYS.length).fill(0);
+    list.forEach((s) => { const x = s.sales[m]; if (x) x.forEach((q, i) => a[i] += q); }); return a; });
+  const tot = DAYS.map((_, i) => per.reduce((t, a) => t + a[i], 0));
+  const W = 700, H = 260, L = 34, R = 8, T = 10, B = 34, n = DAYS.length;
+  const max = Math.max(4, ...tot), step = Math.ceil(max / 4), ymax = step * 4;
+  const bw = (W - L - R) / n, y = (v) => T + (H - T - B) * (1 - v / ymax);
+  let g = "";
+  for (let v = 0; v <= ymax; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  DAYS.forEach((D, i) => {
+    let base = 0; const x = L + i * bw + bw * 0.15, w = bw * 0.7;
+    ms.forEach((m, k) => { const q = per[k][i]; if (q > 0) {
+      g += `<rect x="${x}" y="${y(base + q)}" width="${w}" height="${y(base) - y(base + q)}" fill="${MODEL_COLORS[MODELS.indexOf(m) % 5]}" rx="1.5"/>`; base += q; } });
+    if (tot[i] > 0) g += `<text x="${x + w / 2}" y="${y(tot[i]) - 4}" text-anchor="middle" style="font-size:10px;fill:var(--text-primary)">${tot[i]}</text>`;
+    const mon = D.d.getUTCDay() === 1;
+    g += `<text x="${x + w / 2}" y="${H - B + 14}" text-anchor="middle" ${mon ? 'style="font-weight:600"' : ""}>${D.d.getUTCDate()}</text>`;
+    if (mon || i === 0) g += `<text x="${x + w / 2}" y="${H - B + 27}" text-anchor="middle" style="font-size:10px">Wk ${D.w}</text>`;
+    if (mon && i > 0) g += `<line x1="${L + i * bw}" x2="${L + i * bw}" y1="${T}" y2="${H - B}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
+    g += `<rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`;
+  });
+  const svg = document.getElementById("dailyChart"); svg.innerHTML = g;
+  const box = svg.parentElement;
+  svg.querySelectorAll("[data-i]").forEach((r) => {
+    r.onmousemove = (e) => { const i = +r.dataset.i, b = box.getBoundingClientRect();
+      tipAt(box, `<b>${DOW[DAYS[i].d.getUTCDay()]} ${dLabel(DAYS[i].d)}</b>${J.today_date === DAYS[i].key ? " (today, partial)" : ""}<br>` +
+        ms.map((m, k) => `${esc(m)}: <b>${per[k][i]}</b>`).join("<br>") + `<br>Total: <b>${tot[i]}</b>`, e.clientX - b.left, e.clientY - b.top); };
+    r.onmouseleave = () => hideTip(box);
+  });
+  document.getElementById("dailyLegend").innerHTML = ms.map((m) => `<span><i style="background:${MODEL_COLORS[MODELS.indexOf(m) % 5]}"></i>${esc(m)}</span>`).join("");
+  document.getElementById("dailyNote").textContent = `Units per day, ${fmt(tot.reduce((a, b) => a + b, 0))} in total` + (J.today_date ? " · last bar = today so far" : "");
+}
+
+function renderCoverage() {
+  const list = STORES.filter((s) => !s.other && (!state.lob || s.lob === state.lob) && (!state.loc || s.loc === state.loc));
+  const g = {}; list.forEach((s) => { const k = s.tsh; (g[k] ||= { tsh: k, lob: s.lob, a: 0, s: 0 }); g[k].a++; if (s.m.sold > 0) g[k].s++; });
+  const rows = Object.values(g).sort((a, b) => b.s / b.a - a.s / a.a || b.a - a.a);
+  const W = 460, rh = 22, L = 150, R = 70, H = Math.max(60, rows.length * rh + 10);
+  const svg = document.getElementById("covChart"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = (v) => L + (W - L - R) * v;
+  let h = `<line x1="${x(1)}" x2="${x(1)}" y1="0" y2="${H - 6}" stroke="var(--grid)"/>`;
+  rows.forEach((r, i) => {
+    const y = 4 + i * rh, p = r.a ? r.s / r.a : 0, sel = state.tsh === r.tsh;
+    h += `<g data-tsh="${esc(r.tsh)}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${rh}" fill="${sel ? "var(--series-1-soft)" : "transparent"}"/>` +
+      `<text x="${L - 8}" y="${y + 15}" text-anchor="end" style="${sel ? "font-weight:650;fill:var(--text-primary)" : ""}">${esc(r.tsh.length > 22 ? r.tsh.slice(0, 21) + "…" : r.tsh)}</text>` +
+      `<rect x="${L}" y="${y + 5}" width="${x(1) - L}" height="12" fill="var(--grid)" rx="3"/>` +
+      `<rect x="${L}" y="${y + 5}" width="${Math.max(0, x(p) - L)}" height="12" fill="var(--series-1)" rx="3"/>` +
+      `<text x="${x(1) + 6}" y="${y + 15}" style="fill:var(--text-primary)">${pct(p)} <tspan style="fill:var(--text-muted)">${r.s}/${r.a}</tspan></text></g>`;
+  });
+  svg.innerHTML = h;
+  svg.querySelectorAll("[data-tsh]").forEach((el) => el.onclick = () => {
+    const t = el.dataset.tsh; state.tsh = state.tsh === t ? "" : t;
+    if (state.tsh) state.lob = (STORES.find((s) => s.tsh === state.tsh) || {}).lob || state.lob;
+    fillTsh(); render(); });
+}
+
+// ---------- LOB / TSH table ----------
+function tshColumns() {
+  const cols = [];
+  WEEKS.slice(0, -1).forEach((W, k) => cols.push({ key: "w" + k, label: "Wk " + W.w, grp: dLabel(W.from) + "–" + dLabel(W.to), get: (m) => m.weeks[k] }));
+  CURW.idx.forEach((i, j) => cols.push({ key: "d" + i, label: DOW[DAYS[i].d.getUTCDay()] + " " + DAYS[i].d.getUTCDate(),
+    grp: j === 0 ? "Wk " + CURW.w + " by day" : "", get: (m) => m.daily[i], sep: j === 0, today: J.today_date === DAYS[i].key }));
+  cols.push({ key: "wc", label: "Wk " + CURW.w, grp: "total", get: (m) => m.weeks[WEEKS.length - 1], sep: true, bold: true });
+  cols.push({ key: "tot", label: "Total", grp: "since " + dLabel(toDate(J.period_start)), get: (m) => m.sold, bold: true });
+  return cols;
+}
+function aggregate(list) {
+  const cols = tshColumns(), a = { n: 0, sold: 0, ns: 0, nostock: 0, mall: 0, mallS: 0, ruko: 0, rukoS: 0, stock: 0, v: cols.map(() => 0) };
+  list.forEach((s) => {
+    cols.forEach((c, k) => a.v[k] += c.get(s.m)); a.stock += s.m.stock;
+    if (s.other) return;
+    a.n++; if (s.m.sold > 0) a.sold++; if (s.m.status === "ns") a.ns++; if (s.m.status === "nostock") a.nostock++;
+    if (s.loc === "Ruko") { a.ruko++; if (s.m.sold > 0) a.rukoS++; } else { a.mall++; if (s.m.sold > 0) a.mallS++; }
+  });
+  return a;
+}
+function renderTsh() {
+  const cols = tshColumns(), list = STORES.filter((s) => (!state.lob || s.lob === state.lob) && (!state.loc || s.loc === state.loc));
+  const lobs = [...new Set(list.map((s) => s.lob))].sort();
+  const th = `<tr><th class="l">LOB / TSH</th>` + cols.map((c) => `<th class="${c.sep ? "sepl" : ""}"><span class="grp">${esc(c.grp) || "&nbsp;"}</span>${esc(c.label)}${c.today ? "*" : ""}</th>`).join("") +
+    `<th class="sepl"><span class="grp">stores</span>Active</th><th><span class="grp">&nbsp;</span>Sold</th><th><span class="grp">&nbsp;</span>% sold</th>` +
+    `<th><span class="grp">not sold</span>Has stock</th><th><span class="grp">&nbsp;</span>No stock</th>` +
+    `<th class="sepl"><span class="grp">Mall + TC</span>Sold / active</th><th><span class="grp">Ruko</span>Sold / active</th><th class="sepl"><span class="grp">&nbsp;</span>Stock</th></tr>`;
+  const row = (label, a, cls, attr = "") => `<tr class="${cls}" ${attr}><td class="l">${label}</td>` +
+    a.v.map((v, k) => `<td class="${cols[k].sep ? "sepl " : ""}${v ? "" : "z"}" ${cols[k].bold ? 'style="font-weight:650"' : ""}>${v ? fmt(v) : "–"}</td>`).join("") +
+    `<td class="sepl">${fmt(a.n)}</td><td>${fmt(a.sold)}</td><td><span class="mini"><i style="width:${a.n ? a.sold / a.n * 100 : 0}%"></i></span>${pct(a.n ? a.sold / a.n : null)}</td>` +
+    `<td class="${a.ns ? "" : "z"}">${a.ns ? fmt(a.ns) : "–"}</td><td class="${a.nostock ? "" : "z"}">${a.nostock ? fmt(a.nostock) : "–"}</td>` +
+    `<td class="sepl">${a.mallS} / ${a.mall}</td><td>${a.rukoS} / ${a.ruko}</td><td class="sepl">${fmt(a.stock)}</td></tr>`;
+  let body = "";
+  lobs.forEach((lob) => {
+    const ls = list.filter((s) => s.lob === lob);
+    body += row(esc(lob), aggregate(ls), "lob");
+    [...new Set(ls.map((s) => s.tsh))].sort().forEach((t) => {
+      body += row(`&nbsp;&nbsp;&nbsp;${esc(t)}`, aggregate(ls.filter((s) => s.tsh === t)), "click" + (state.tsh === t ? " sel" : ""), `data-tsh="${esc(t)}"`);
+    });
+  });
+  const tb = document.getElementById("tshTable");
+  tb.querySelector("thead").innerHTML = th; tb.querySelector("tbody").innerHTML = body;
+  tb.querySelector("tfoot").innerHTML = row(state.lob ? "Total " + esc(state.lob) : "Region 5 total", aggregate(list), "");
+  tb.querySelectorAll("tr[data-tsh]").forEach((r) => r.onclick = () => {
+    const t = r.dataset.tsh; state.tsh = state.tsh === t ? "" : t; fillTsh(); render(); });
+  document.getElementById("tshNote").textContent = `Units sold. Full weeks first, then week ${CURW.w} day by day` +
+    (J.today_date ? " (* = today, partial)" : "") + `. Store counts are active stores${state.loc ? " in " + state.loc : ""}${state.model ? ", " + state.model + " only" : ""}. Click a TSH to filter the page.`;
+}
+
+// ---------- store location table ----------
+const LOCS = ["Mall + TC", "Ruko"];
+function renderLoc() {
+  const cols = tshColumns(), list = STORES.filter((s) => !s.other && (!state.lob || s.lob === state.lob) && (!state.tsh || s.tsh === state.tsh));
+  const th = `<tr><th class="l">Location / LOB</th>` + cols.map((c) => `<th class="${c.sep ? "sepl" : ""}"><span class="grp">${esc(c.grp) || "&nbsp;"}</span>${esc(c.label)}${c.today ? "*" : ""}</th>`).join("") +
+    `<th class="sepl"><span class="grp">stores</span>Active</th><th><span class="grp">&nbsp;</span>Sold</th><th><span class="grp">&nbsp;</span>% sold</th>` +
+    `<th><span class="grp">not sold</span>Has stock</th><th><span class="grp">&nbsp;</span>No stock</th>` +
+    `<th class="sepl"><span class="grp">units / active</span>Per store</th><th><span class="grp">&nbsp;</span>Stock</th><th><span class="grp">stock /</span>Store</th></tr>`;
+  const row = (label, a, cls, attr = "") => `<tr class="${cls}" ${attr}><td class="l">${label}</td>` +
+    a.v.map((v, k) => `<td class="${cols[k].sep ? "sepl " : ""}${v ? "" : "z"}" ${cols[k].bold ? 'style="font-weight:650"' : ""}>${v ? fmt(v) : "–"}</td>`).join("") +
+    `<td class="sepl">${fmt(a.n)}</td><td>${fmt(a.sold)}</td><td><span class="mini"><i style="width:${a.n ? a.sold / a.n * 100 : 0}%"></i></span>${pct(a.n ? a.sold / a.n : null)}</td>` +
+    `<td class="${a.ns ? "" : "z"}">${a.ns ? fmt(a.ns) : "–"}</td><td class="${a.nostock ? "" : "z"}">${a.nostock ? fmt(a.nostock) : "–"}</td>` +
+    `<td class="sepl">${a.n ? (Math.round(a.v[a.v.length - 1] / a.n * 10) / 10).toLocaleString("id-ID") : "–"}</td><td>${fmt(a.stock)}</td>` +
+    `<td>${a.n ? fmt(a.stock / a.n) : "–"}</td></tr>`;
+  let body = "";
+  LOCS.forEach((loc) => {
+    const ls = list.filter((s) => s.loc === loc); if (!ls.length) return;
+    body += row(esc(loc), aggregate(ls), "lob click" + (state.loc === loc ? " sel" : ""), `data-loc="${esc(loc)}"`);
+    [...new Set(ls.map((s) => s.lob))].sort().forEach((lob) => body += row(`&nbsp;&nbsp;&nbsp;${esc(lob)}`, aggregate(ls.filter((s) => s.lob === lob)), ""));
+  });
+  const tb = document.getElementById("locTable");
+  tb.querySelector("thead").innerHTML = th; tb.querySelector("tbody").innerHTML = body;
+  tb.querySelector("tfoot").innerHTML = row("Total", aggregate(list), "");
+  tb.querySelectorAll("tr[data-loc]").forEach((r) => r.onclick = () => { state.loc = state.loc === r.dataset.loc ? "" : r.dataset.loc; render(); });
+  document.getElementById("locNote").textContent = `Mall + TC = Lifestyle Mall + Trade Center, Ruko = street stores. Active stores only` +
+    `${state.tsh ? " of " + state.tsh : state.lob ? " of " + state.lob : ""}${state.model ? ", " + state.model + " only" : ""}. Per store = units sold since ${dLabel(toDate(J.period_start))} ÷ active stores. Click a location to filter the page.`;
+}
+function exportLoc() {
+  const cols = tshColumns(), list = STORES.filter((s) => !s.other && (!state.lob || s.lob === state.lob) && (!state.tsh || s.tsh === state.tsh)), S = (v, st = 0) => [v, st];
+  const head = ["Location", "LOB", ...cols.map((c) => c.label + (c.today ? " (today)" : "")), "Active stores", "Sold stores", "% sold", "Not sold - has stock", "Not sold - no stock", "Units per store", "Stock", "Stock per store"];
+  const line = (loc, lob, a, b) => [S(loc, b ? 1 : 0), S(lob, b ? 1 : 0), ...a.v.map((v) => S(v, b ? 6 : 2)), S(a.n, b ? 6 : 2), S(a.sold, b ? 6 : 2),
+    S(a.n ? a.sold / a.n : "", b ? 7 : 3), S(a.ns, b ? 6 : 2), S(a.nostock, b ? 6 : 2), S(a.n ? a.v[a.v.length - 1] / a.n : "", b ? 9 : 4), S(a.stock, b ? 6 : 2), S(a.n ? a.stock / a.n : "", b ? 9 : 4)];
+  const sheet = [[S("ITEL Monitoring · Region 5 · Store location", 8)], [S("View"), S(viewText())],
+    [S("Data"), S(`Sales ${J.period_start} to ${J.sales_asof} · stock ${J.stock_date} · imported ${J.refreshed_at.slice(0, 16)} WIB`)], [], head.map((h) => S(h, 5))];
+  LOCS.forEach((loc) => { const ls = list.filter((s) => s.loc === loc); if (!ls.length) return;
+    [...new Set(ls.map((s) => s.lob))].sort().forEach((lob) => sheet.push(line(loc, lob, aggregate(ls.filter((s) => s.lob === lob)), false)));
+    sheet.push(line(loc, "Total", aggregate(ls), true)); });
+  sheet.push(line("Region 5", "Total", aggregate(list), true));
+  download(buildXlsx("Store location", sheet, [12, 18, ...cols.map(() => 9), 9, 9, 8, 11, 11, 10, 9, 10], 5), `ITEL_Store_Location_${stamp()}.xlsx`);
+}
+
+// ---------- payment method ----------
+const PT_COLORS = { "CASH": "#3a9e6e", "E-PAYMENT": "#2a78d6", "DEBIT CARD": "#5b5bd6", "CREDIT CARD": "#8a5cc7",
+                    "INSTALLMENT": "#e07b39", "FINANCING": "#d03b3b", "NOT TAGGED YET": "#a9a8a2" };
+const ptColor = (pt) => PT_COLORS[pt] || "#85847f";
+const ptName = (pt) => pt === "NOT TAGGED YET" ? "Not tagged yet" : pt.charAt(0) + pt.slice(1).toLowerCase().replace("e-payment", "E-payment");
+function payRows() { return PAY.filter((x) => inScope(x.s) && (!state.model || x.model === state.model)); }
+const rp = (v) => "Rp " + fmt(v);
+function payAgg(rows) {
+  const a = { q: 0, v: 0, sites: new Set(), mall: 0, ruko: 0, cw: 0, l7: 0 };
+  rows.forEach((x) => { a.q += x.q; a.v += x.v; if (x.q > 0) a.sites.add(x.site); if (x.s.loc === "Ruko") a.ruko += x.q; else a.mall += x.q;
+    if (CURW.idx.includes(x.i)) a.cw += x.q; if (x.i >= LASTI - 6) a.l7 += x.q; });
+  return a;
+}
+function renderPay() {
+  const rows = payRows(), T = payAgg(rows), last = PAY.length ? Math.max(...PAY.map((x) => x.i)) : LASTI;
+  const types = PTYPES.filter((pt) => rows.some((x) => x.pt === pt));
+  const byT = Object.fromEntries(types.map((pt) => [pt, payAgg(rows.filter((x) => x.pt === pt))]));
+  document.getElementById("payBar").innerHTML = types.map((pt) => { const w = T.q ? byT[pt].q / T.q * 100 : 0;
+    return `<i style="width:${w}%;background:${ptColor(pt)}" title="${esc(ptName(pt))}: ${fmt(byT[pt].q)} units (${pct(w / 100)})">${w >= 7 ? pct(w / 100) : ""}</i>`; }).join("");
+  document.getElementById("payLegend").innerHTML = types.map((pt) => `<span><i style="background:${ptColor(pt)}"></i>${esc(ptName(pt))} · ${fmt(byT[pt].q)} (${pct(T.q ? byT[pt].q / T.q : null)})</span>`).join("");
+  const th = `<tr><th class="l">Payment type / provider</th><th>Units</th><th>Share</th><th>Value (incl. tax)</th><th>Avg price</th><th>Stores</th>` +
+    `<th class="sepl">Mall + TC</th><th>Ruko</th><th class="sepl">Wk ${CURW.w} so far</th><th>Last 7 days</th></tr>`;
+  const line = (label, a, cls, share) => `<tr class="${cls}"><td class="l">${label}</td><td style="font-weight:650">${fmt(a.q)}</td>` +
+    `<td><span class="mini"><i style="width:${share * 100}%"></i></span>${pct(share)}</td><td>${rp(a.v)}</td><td>${a.q ? rp(a.v / a.q) : "–"}</td>` +
+    `<td>${fmt(a.sites.size)}</td><td class="sepl ${a.mall ? "" : "z"}">${a.mall ? fmt(a.mall) : "–"}</td><td class="${a.ruko ? "" : "z"}">${a.ruko ? fmt(a.ruko) : "–"}</td>` +
+    `<td class="sepl ${a.cw ? "" : "z"}">${a.cw ? fmt(a.cw) : "–"}</td><td class="${a.l7 ? "" : "z"}">${a.l7 ? fmt(a.l7) : "–"}</td></tr>`;
+  let body = "";
+  types.forEach((pt) => {
+    const r = rows.filter((x) => x.pt === pt), a = byT[pt];
+    body += line(`<span class="mini" style="width:10px;background:${ptColor(pt)}"></span>${esc(ptName(pt))}`, a, "lob", T.q ? a.q / T.q : 0);
+    const banks = [...new Set(r.map((x) => x.bank))];
+    if (banks.length > 1 || (banks[0] !== "-" && banks[0] !== pt))
+      banks.map((b) => [b, payAgg(r.filter((x) => x.bank === b))]).sort((x, y) => y[1].q - x[1].q)
+        .forEach(([b, ab]) => body += line(`&nbsp;&nbsp;&nbsp;${esc(b === "-" ? "(no provider)" : b)}`, ab, "sub", T.q ? ab.q / T.q : 0));
+  });
+  const tb = document.getElementById("payTable");
+  tb.querySelector("thead").innerHTML = th; tb.querySelector("tbody").innerHTML = body;
+  tb.querySelector("tfoot").innerHTML = line("Total", T, "", 1);
+  const paidDays = PAY.filter((x) => x.pt !== "NOT TAGGED YET").map((x) => x.i), lastTag = paidDays.length ? Math.max(...paidDays) : -1;
+  document.getElementById("payNote").textContent = `ITEL units by how the customer paid, ${dLabel(toDate(J.period_start))} – ${dLabel(DAYS[last].d)}` +
+    (lastTag >= 0 && lastTag < last ? ` (payments mapped up to ${dLabel(DAYS[lastTag].d)}; later sales show as "Not tagged yet")` : "") +
+    (J.today_date ? `. Today's sales are not in this table yet` : "") + `. Follows the LOB, TSH, location and model filters.`;
+  renderPayTsh(rows, types);
+}
+function renderPayTsh(rows, types) {
+  const list = rows, lobs = [...new Set(list.map((x) => x.s.lob))].sort();
+  const th = `<tr><th class="l">LOB / TSH</th>` + types.map((pt) => `<th><span class="mini" style="width:8px;background:${ptColor(pt)}"></span>${esc(ptName(pt))}</th>`).join("") + `<th class="sepl">Total</th></tr>`;
+  const line = (label, r, cls, attr = "") => { const tot = r.reduce((t, x) => t + x.q, 0);
+    return `<tr class="${cls}" ${attr}><td class="l">${label}</td>` + types.map((pt) => { const q = r.filter((x) => x.pt === pt).reduce((t, x) => t + x.q, 0);
+      return `<td class="${q ? "" : "z"}">${q ? fmt(q) + `<span class="sh">${pct(tot ? q / tot : null)}</span>` : "–"}</td>`; }).join("") + `<td class="sepl" style="font-weight:650">${fmt(tot)}</td></tr>`; };
+  let body = "";
+  lobs.forEach((lob) => { const lr = list.filter((x) => x.s.lob === lob); body += line(esc(lob), lr, "lob");
+    [...new Set(lr.map((x) => x.s.tsh))].sort().forEach((t) => body += line(`&nbsp;&nbsp;&nbsp;${esc(t)}`, lr.filter((x) => x.s.tsh === t), "click" + (state.tsh === t ? " sel" : ""), `data-tsh="${esc(t)}"`)); });
+  const tb = document.getElementById("payTshTable");
+  tb.querySelector("thead").innerHTML = th; tb.querySelector("tbody").innerHTML = body;
+  tb.querySelector("tfoot").innerHTML = line("Total", list, "");
+  tb.querySelectorAll("tr[data-tsh]").forEach((r) => r.onclick = () => { const t = r.dataset.tsh; state.tsh = state.tsh === t ? "" : t; fillTsh(); render(); });
+}
+function exportPay() {
+  const rows = payRows(), S = (v, st = 0) => [v, st];
+  const sheet = [[S("ITEL Monitoring · Region 5 · Payment method", 8)], [S("View"), S(viewText())],
+    [S("Data"), S(`sales_all_retail ${J.period_start} to ${J.sales_asof} · imported ${J.refreshed_at.slice(0, 16)} WIB`)], [],
+    ["Date", "Site", "Store", "LOB", "TSH", "Location", "Model", "Payment type", "Provider", "Units", "Value incl. tax"].map((h) => S(h, 5))];
+  rows.slice().sort((a, b) => a.i - b.i || a.s.tsh.localeCompare(b.s.tsh)).forEach((x) => sheet.push([S(DAYS[x.i].key), S(x.site), S(x.s.name), S(x.s.lob), S(x.s.tsh),
+    S(x.s.loc), S(x.model), S(ptName(x.pt)), S(x.bank === "-" ? "" : x.bank), S(x.q, 2), S(x.v, 2)]));
+  download(buildXlsx("Payment", sheet, [11, 7, 36, 18, 26, 11, 10, 15, 13, 7, 15], 5), `ITEL_Payment_${stamp()}.xlsx`);
+}
+
+// ---------- store table ----------
+function storeCols() {
+  const c = [
+    { key: "store", label: "Store", l: true, val: (s) => s.name, cell: (s) => `<span class="site">${esc(s.site)}</span>${esc(s.name)}`, cls: "store" },
+    { key: "tsh", label: "TSH", l: true, val: (s) => s.tsh },
+    { key: "loc", label: "Location", l: true, val: (s) => s.loc },
+    { key: "status", label: "Status", l: true, val: (s) => ["sold", "out", "ns", "nostock"].indexOf(s.m.status),
+      cell: (s) => s.other ? `<span class="pill p-other">Not in master</span>` : `<span class="pill ${STATUS[s.m.status][1]}">${STATUS[s.m.status][0]}</span>` },
+    { key: "stock", label: "Stock", val: (s) => s.m.stock, num: true },
+    { key: "sold", label: "Sold", grp: "since " + dLabel(toDate(J.period_start)), val: (s) => s.m.sold, num: true, bold: true },
+  ];
+  WEEKS.forEach((W, k) => c.push({ key: "w" + k, label: "Wk " + W.w, grp: k === WEEKS.length - 1 ? "so far" : "", val: (s) => s.m.weeks[k], num: true }));
+  c.push({ key: "l7", label: "Last 7 days", val: (s) => s.m.l7, num: true });
+  c.push({ key: "first", label: "First sale", val: (s) => s.m.first, cell: (s) => s.m.first >= 0 ? dLabel(DAYS[s.m.first].d) : "–" });
+  c.push({ key: "last", label: "Last sale", val: (s) => s.m.last, cell: (s) => s.m.last >= 0 ? dLabel(DAYS[s.m.last].d) : "–" });
+  c.push({ key: "idle", label: "Days since sale", val: (s) => s.m.last >= 0 ? LASTI - s.m.last : 999,
+           cell: (s) => s.m.last >= 0 ? String(LASTI - s.m.last) : "–" });
+  return c;
+}
+function storeRows() {
+  const cols = storeCols(), c = cols.find((x) => x.key === state.sortKey) || cols[5], dir = state.sortDir === "asc" ? 1 : -1;
+  return STORES.filter((s) => inScope(s) && statusOk(s.m) && searchOk(s))
+    .sort((a, b) => { const va = c.val(a), vb = c.val(b);
+      return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * dir || a.tsh.localeCompare(b.tsh) || a.name.localeCompare(b.name); });
+}
+function renderStores() {
+  const cols = storeCols(), rows = storeRows();
+  const tb = document.getElementById("storeTable");
+  tb.querySelector("thead").innerHTML = "<tr>" + cols.map((c) => `<th class="sort ${c.l ? "l" : ""}" data-k="${c.key}" ${state.sortKey === c.key ? `aria-sort="${state.sortDir === "asc" ? "ascending" : "descending"}"` : ""}>` +
+    `<span class="grp">${esc(c.grp || "") || "&nbsp;"}</span>${esc(c.label)}</th>`).join("") + "</tr>";
+  tb.querySelector("tbody").innerHTML = rows.map((s) => "<tr>" + cols.map((c) => {
+    const v = c.val(s);
+    if (c.cell) return `<td class="${c.l ? "l " : ""}${c.cls || ""}">${c.cell(s)}</td>`;
+    if (c.num) return `<td class="${v ? "" : "z"}" ${c.bold ? 'style="font-weight:650"' : ""}>${v ? fmt(v) : "–"}</td>`;
+    return `<td class="l">${esc(v)}</td>`;
+  }).join("") + "</tr>").join("");
+  const sum = (f) => rows.reduce((t, s) => t + f(s), 0);
+  tb.querySelector("tfoot").innerHTML = "<tr>" + cols.map((c, i) => i === 0 ? `<td class="l">${fmt(rows.length)} stores</td>` :
+    c.num ? `<td>${fmt(sum(c.val))}</td>` : "<td></td>").join("") + "</tr>";
+  tb.querySelectorAll("th[data-k]").forEach((h) => h.onclick = () => {
+    const k = h.dataset.k; if (state.sortKey === k) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+    else { state.sortKey = k; state.sortDir = ["store", "tsh", "loc", "status", "first"].includes(k) ? "asc" : "desc"; }
+    renderStores(); });
+  const by = {}; rows.forEach((s) => by[s.m.status] = (by[s.m.status] || 0) + 1);
+  document.getElementById("storeNote").textContent = `${fmt(rows.length)} stores · ` +
+    Object.keys(STATUS).map((k) => `${STATUS[k][0]} ${by[k] || 0}`).join(" · ") + ". Click a column to sort.";
+}
+
+// ---------- model table ----------
+function renderModels() {
+  const list = scopeStores(), act = list.filter((s) => !s.other);
+  const rows = MODELS.map((m) => {
+    const daily = new Array(DAYS.length).fill(0); let stock = 0, sellers = 0, holders = 0;
+    list.forEach((s) => { const a = s.sales[m]; let sold = 0; if (a) a.forEach((q, i) => { daily[i] += q; sold += q; });
+      const st = s.stock[m] || 0; stock += st; if (!s.other) { if (sold > 0) sellers++; if (st > 0) holders++; } });
+    const tot = daily.reduce((a, b) => a + b, 0), l7 = daily.slice(Math.max(0, LASTI - 6)).reduce((a, b) => a + b, 0);
+    const avg = l7 / Math.min(7, LASTI + 1);
+    return { m, tot, cw: CURW.idx.reduce((t, i) => t + daily[i], 0), l7, stock, cover: avg > 0 ? stock / avg : null, sellers, holders };
+  });
+  const T = rows.reduce((a, r) => { ["tot", "cw", "l7", "stock"].forEach((k) => a[k] += r[k]); return a; }, { tot: 0, cw: 0, l7: 0, stock: 0 });
+  const tavg = T.l7 / Math.min(7, LASTI + 1);
+  const tb = document.getElementById("modelTable");
+  tb.querySelector("thead").innerHTML = `<tr><th class="l">Model</th><th>Sold since ${dLabel(toDate(J.period_start))}</th><th>Share</th><th>Wk ${CURW.w} so far</th>` +
+    `<th>Last 7 days</th><th class="sepl">Store stock</th><th>Days cover</th><th class="sepl">Stores selling</th><th>Stores with stock</th></tr>`;
+  tb.querySelector("tbody").innerHTML = rows.map((r) => `<tr class="${state.model === r.m ? "sel" : ""}"><td class="l"><span class="mini" style="width:10px;background:${MODEL_COLORS[MODELS.indexOf(r.m) % 5]}"></span>${esc(r.m)}</td>` +
+    `<td style="font-weight:650">${fmt(r.tot)}</td><td>${pct(T.tot ? r.tot / T.tot : null)}</td><td>${fmt(r.cw)}</td><td>${fmt(r.l7)}</td>` +
+    `<td class="sepl">${fmt(r.stock)}</td><td>${r.cover == null ? "–" : fmt(r.cover)}</td><td class="sepl">${fmt(r.sellers)} / ${fmt(act.length)}</td><td>${fmt(r.holders)} / ${fmt(act.length)}</td></tr>`).join("");
+  tb.querySelector("tfoot").innerHTML = `<tr><td class="l">Total</td><td>${fmt(T.tot)}</td><td>100%</td><td>${fmt(T.cw)}</td><td>${fmt(T.l7)}</td>` +
+    `<td class="sepl">${fmt(T.stock)}</td><td>${tavg > 0 ? fmt(T.stock / tavg) : "–"}</td><td class="sepl"></td><td></td></tr>`;
+}
+
+// ---------- exports ----------
+function stamp() { const n = new Date(), p = (x) => String(x).padStart(2, "0"); return `${n.getFullYear()}${p(n.getMonth() + 1)}${p(n.getDate())}-${p(n.getHours())}${p(n.getMinutes())}`; }
+function viewText() {
+  return [state.lob || "All LOB", state.tsh || "All TSH", state.loc || "All locations", state.model || "All models",
+          state.status ? document.getElementById("fStatus").selectedOptions[0].textContent : "All stores"].join(" · ");
+}
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name.replace(/[^\w.\-]+/g, "_");
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Downloaded " + a.download);
+}
+function exportStores() {
+  const rows = storeRows(), S = (v, st = 0) => [v, st];
+  const head = ["Site", "Store", "LOB", "TSH", "Location", "Channel", "Status", "Stock", "Sold total", ...WEEKS.map((W) => "Wk " + W.w), "Last 7 days", "First sale", "Last sale", "Days since sale"];
+  const sheet = [[S("ITEL Monitoring · Region 5 · Stores", 8)], [S("View"), S(viewText())],
+    [S("Data"), S(`Sales ${J.period_start} to ${J.sales_asof}${J.today_date ? " + today until " + (J.today_last_time || "").slice(0, 5) : ""} · stock ${J.stock_date} · imported ${J.refreshed_at.slice(0, 16)} WIB`)], [], head.map((h) => S(h, 5))];
+  rows.forEach((s) => sheet.push([S(s.site), S(s.name), S(s.lob), S(s.tsh), S(s.loc), S(s.ch), S(s.other ? "Not in master" : STATUS[s.m.status][0]),
+    S(s.m.stock, 2), S(s.m.sold, 2), ...s.m.weeks.map((v) => S(v, 2)), S(s.m.l7, 2),
+    S(s.m.first >= 0 ? DAYS[s.m.first].key : ""), S(s.m.last >= 0 ? DAYS[s.m.last].key : ""), S(s.m.last >= 0 ? LASTI - s.m.last : "", 2)]));
+  const widths = [8, 38, 18, 26, 11, 16, 22, 8, 10, ...WEEKS.map(() => 8), 11, 11, 11, 13];
+  download(buildXlsx("Stores", sheet, widths, 5), `ITEL_Stores_${stamp()}.xlsx`);
+}
+function exportTsh() {
+  const cols = tshColumns(), list = STORES.filter((s) => (!state.lob || s.lob === state.lob) && (!state.loc || s.loc === state.loc)), S = (v, st = 0) => [v, st];
+  const head = ["LOB", "TSH", ...cols.map((c) => c.label + (c.today ? " (today)" : "")), "Active stores", "Sold stores", "% sold", "Not sold - has stock", "Not sold - no stock",
+                "Mall + TC active", "Mall + TC sold", "Ruko active", "Ruko sold", "Stock"];
+  const line = (lob, tsh, a, b) => [S(lob, b ? 1 : 0), S(tsh, b ? 1 : 0), ...a.v.map((v) => S(v, b ? 6 : 2)), S(a.n, b ? 6 : 2), S(a.sold, b ? 6 : 2),
+    S(a.n ? a.sold / a.n : "", b ? 7 : 3), S(a.ns, b ? 6 : 2), S(a.nostock, b ? 6 : 2), S(a.mall, b ? 6 : 2), S(a.mallS, b ? 6 : 2), S(a.ruko, b ? 6 : 2), S(a.rukoS, b ? 6 : 2), S(a.stock, b ? 6 : 2)];
+  const sheet = [[S("ITEL Monitoring · Region 5 · LOB / TSH", 8)], [S("View"), S(viewText())],
+    [S("Data"), S(`Sales ${J.period_start} to ${J.sales_asof} · stock ${J.stock_date} · imported ${J.refreshed_at.slice(0, 16)} WIB`)], [], head.map((h) => S(h, 5))];
+  [...new Set(list.map((s) => s.lob))].sort().forEach((lob) => {
+    const ls = list.filter((s) => s.lob === lob);
+    [...new Set(ls.map((s) => s.tsh))].sort().forEach((t) => sheet.push(line(lob, t, aggregate(ls.filter((s) => s.tsh === t)), false)));
+    sheet.push(line(lob, "Total", aggregate(ls), true));
+  });
+  sheet.push(line("Region 5", "Total", aggregate(list), true));
+  download(buildXlsx("LOB TSH", sheet, [18, 26, ...cols.map(() => 9), 9, 9, 8, 11, 11, 10, 10, 10, 10, 9], 5), `ITEL_LOB_TSH_${stamp()}.xlsx`);
+}
+function toast(msg, ms = 2500) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = "none"), ms);
+}
+
+// Minimal .xlsx writer: one sheet, inline strings, a few number formats, frozen header row
+function buildXlsx(sheetName, rows, widths, freezeRow) {
+  const x = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const col = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheetRows = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map(([v, st], ci) => {
+    const ref = col(ci) + (ri + 1), sa = st ? ` s="${st}"` : "";
+    if (v === "" || v == null || (typeof v === "number" && !isFinite(v))) return st ? `<c r="${ref}"${sa}/>` : "";
+    return typeof v === "number" ? `<c r="${ref}"${sa}><v>${v}</v></c>` : `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  }).join("") + `</row>`).join("");
+  const lastRef = col(Math.max(...rows.map((r) => r.length)) - 1) + rows.length;
+  const files = {
+    "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/styles.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF8EA9C1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/><xf numFmtId="9" applyNumberFormat="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="3" fontId="1" applyNumberFormat="1" applyFont="1"/><xf numFmtId="9" fontId="1" applyNumberFormat="1" applyFont="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="164" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    "xl/worksheets/sheet1.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastRef}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="${freezeRow}" topLeftCell="A${freezeRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A${freezeRow}:${col(widths.length - 1)}${rows.length - 1}"/></worksheet>`,
+  };
+  return new Blob([zipStore(files)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+// ZIP (stored, no compression) - enough for small xlsx files
+function zipStore(files) {
+  const enc = new TextEncoder(), crcT = zipStore.t || (zipStore.t = Array.from({ length: 256 }, (_, n) => {
+    let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], central = []; let offset = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const [name, text] of Object.entries(files)) {
+    const nb = enc.encode(name), db = enc.encode(text), crc = crc32(db);
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)]);
+    parts.push(local, nb, db);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+      ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nb);
+    offset += local.length + nb.length + db.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0), n = Object.keys(files).length;
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(n), ...u16(n), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end]);
+}
+
+</script>
+</body>
+</html>
