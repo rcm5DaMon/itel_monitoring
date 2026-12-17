@@ -1,0 +1,92 @@
+name: Refresh data
+
+# Refresh: automatic (schedule below) or manual: Actions tab -> "Refresh data" -> "Run workflow" (one BigQuery query, ~1 GB).
+# A push to main (e.g. you edit index.html or sql/itel.sql) only redeploys the site, no query.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:                       # WIB = UTC+7: 08:15, 12:15, 14:15, 16:15, 17:45 WIB
+    - cron: "15 1,5,7,9 * * *"
+    - cron: "45 10 * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet google-cloud-bigquery
+
+      - name: Run import query
+        run: python scripts/refresh.py
+
+      - name: Commit new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/*.json
+          if git diff --cached --quiet; then
+            echo "No change in data."
+          else
+            git commit -m "Refresh data $(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M') WIB"
+            git push
+          fi
+
+  deploy:
+    needs: refresh
+    if: always() && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Collect site files
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp data/*.json _site/data/
+      - uses: actions/configure-pages@v6
+      # one artifact name per attempt, so "Re-run jobs" never finds two artifacts with the same name
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Give GitHub a moment to register the upload
+        run: sleep 10
+      - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      # automatic second try if GitHub's API hiccups on the first one
+      - name: Wait before retrying
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
